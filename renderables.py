@@ -1,6 +1,7 @@
 import pygame
 import render_constants
 import numpy as np
+import math
 from abc import ABC, abstractmethod
 from move_map import PlayerMove
 
@@ -15,15 +16,16 @@ class Renderable(ABC):
 class Player(Renderable):
     height = 0
     color = (128, 128, 128)
-    center = (300, 300)
-    velocity = (0,0)
+    center = np.array([300, 300])
+    velocity = np.array([0,0])
     gravity_acc = 0
 
     def __init__(self, is_player_one):
+        self.height = render_constants.slime_height
         self.is_player_one = is_player_one
         if self.is_player_one:
             self.color = (0,255, 0)
-            self.center = (300, 300)
+            self.center = np.array([300, 300])
         else:
             self.color = (255, 0, 0)
             self.center = (400, 200)
@@ -32,7 +34,6 @@ class Player(Renderable):
         #self.center = [self.center[i] + player_move.move[i] for i in range(len(player_move.move))]
 
     def set_player_velocity(self, player_move : PlayerMove):
-        
         self.velocity = (player_move.move[0], player_move.move[1] if self.center[1] >= render_constants.floor_height else self.velocity[1])
 
     def reset_player_velocity(self):
@@ -46,10 +47,66 @@ class Player(Renderable):
 
 
     def render(self, screen):
-        radius = render_constants.slime_height
+        radius = self.height
         pygame.draw.circle(screen, self.color, self.center, radius, draw_top_left=True, draw_top_right=True)
 
 
+class Ball(Renderable):
+    height = 0
+    color = (255, 255, 255)
+    center = np.array[200, 50]
+    velocity = (0,0)
+    radius = render_constants.slime_height/2
+    gravity =  0.0006
+
+
+    def __init__(self):
+        self.center = (200, 50)
+        pass
+
+    @staticmethod
+    def inner_product(x : tuple[float,float], y: tuple[float,float]):
+        return x[0]*y[0]+x[1]*y[1]
+
+    def set_ball_velocity(self, player: Player):
+
+
+
+        #r=d−2(d⋅n)n
+        if(self.distance(self.center, player.center) <= self.radius + player.height):
+            player_vector = self.vector_addition(self.center, player.center)
+            collission_vector = (player_vector) / math.sqrt(self.inner_product(player_vector, player_vector))
+            self.velocity = self.velocity -2*self.inner_product(self.velocity, collission_vector) * collission_vector
+        
+            #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
+
+    @staticmethod 
+    def vector_addition(x : tuple[float,float], y: tuple[float,float]):
+        return (x[0]+y[0], y[1]+x[1])
+
+        
+        
+        if(self.center[0] <= self.radius):
+            self.velocity = (-0.75*self.velocity[0] if self.velocity[0] <= 0 else self.velocity[0], self.velocity[1])
+
+        
+        if(self.center[0] + self.radius >= render_constants.screen_length):
+            self.velocity = (-0.75*self.velocity[0] if self.velocity[0] >= 0 else self.velocity[0], self.velocity[1])
+        
+
+    def update_ball_pos(self):
+        is_above_ground = self.center[1] + self.radius  < render_constants.floor_height
+        self.gravity =  0.00006 if is_above_ground else 0
+        self.velocity = (self.velocity[0], self.velocity[1]+self.gravity if is_above_ground else -self.velocity[1]*0.5)
+        self.center = (min(max(self.radius, self.center[0] + self.velocity[0]), render_constants.screen_length-self.radius),
+                       min(self.center[1]+self.velocity[1], render_constants.floor_height-self.radius))
+
+    def render(self, screen):
+        pygame.draw.circle(screen, self.color, self.center, self.radius)
+
+    @staticmethod
+    def distance(x : tuple[float,float], y: tuple[float,float]):
+        return math.sqrt(math.pow(x[0] - y[0], 2) + math.pow(x[1] - y[1], 2))
 
 
 class Sky(Renderable):

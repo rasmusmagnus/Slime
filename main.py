@@ -3,7 +3,7 @@ import render_constants
 import numpy
 from pygame import Event
 from move_map import MoveMap, PlayerMove
-from renderables import Floor, Player, Sky, GoalLine, Renderable, Goal
+from renderables import Floor, Player, Sky, GoalLine, Renderable, Goal, Ball
 
 def main():
     pygame.init()
@@ -22,6 +22,7 @@ def main():
     goal_line_right = GoalLine(False)
     player1 = Player(True)
     player2 = Player(False)
+    ball = Ball()
 
     game_objects.append(sky)
     game_objects.append(floor)
@@ -31,6 +32,7 @@ def main():
     game_objects.append(right_goal)
     game_objects.append(player1)
     game_objects.append(player2)
+    game_objects.append(ball)
     pygame.key.set_repeat(True)
 
 
@@ -50,8 +52,12 @@ def main():
         else:
             player1.reset_player_velocity()
             player2.reset_player_velocity()
+        
+        ball.set_ball_velocity(player1)
+        ball.set_ball_velocity(player2)
         player1.update_player_pos()
         player2.update_player_pos()
+        ball.update_ball_pos()
         
         render_screen(screen, game_objects)
         pygame.display.flip()
