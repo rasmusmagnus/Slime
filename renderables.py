@@ -64,7 +64,7 @@ class Ball(Renderable):
 
 
     def __init__(self):
-        self.center = np.array([200, 50], dtype=float)
+        self.center = np.array([300, 50], dtype=float)
         self.velocity = np.array([0, 0], dtype=float)
 
     def set_ball_velocity(self, player1: Player, player2: Player):
