@@ -71,7 +71,7 @@ class Ball(Renderable):
         if self.distance(self.center, player.center) <= self.radius + player.height and self.center[1] <= player.center[1]:
             collision_vector = self.center - player.center
             collision_vector /= np.linalg.norm(collision_vector)
-            self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector *1.1
+            self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector *1.05
             self.center = collision_vector * ( self.radius + player.height ) + player.center
         
             #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
