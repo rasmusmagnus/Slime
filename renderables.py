@@ -42,7 +42,7 @@ class Player(Renderable):
         self.velocity[0] = 0
         
     def update_player_pos(self):
-        self.gravity_acc =  0.00006 if self.center[1]  < render_constants.floor_height else 0
+        self.gravity_acc =  0.0006 if self.center[1]  < render_constants.floor_height else 0
         self.velocity += np.array([0, self.gravity_acc])
         self.center += self.velocity
         self.center[1] = min(self.center[1], render_constants.floor_height)
@@ -68,10 +68,11 @@ class Ball(Renderable):
         self.velocity = np.array([0, 0], dtype=float)
 
     def set_ball_velocity(self, player: Player):
-        if self.distance(self.center, player.center) <= self.radius + player.height:
+        if self.distance(self.center, player.center) <= self.radius + player.height and self.center[1] <= player.center[1]:
             collision_vector = self.center - player.center
             collision_vector /= np.linalg.norm(collision_vector)
             self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector
+            self.center = collision_vector * ( self.radius + player.height ) + player.center
         
             #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
 
@@ -86,7 +87,7 @@ class Ball(Renderable):
         if is_above_ground:
             self.velocity += np.array([0, self.gravity])
         else:
-            self.velocity *= np.array([1, -0.5])
+            self.velocity *= np.array([0.9, -0.5])
 
         self.center += self.velocity
         self.center[0] = np.clip(self.center[0], self.radius, render_constants.screen_length - self.radius)
