@@ -53,8 +53,7 @@ def main():
             player1.reset_player_velocity()
             player2.reset_player_velocity()
         
-        ball.set_ball_velocity(player1)
-        ball.set_ball_velocity(player2)
+        ball.set_ball_velocity(player1, player2)
         player1.update_player_pos()
         player2.update_player_pos()
         ball.update_ball_pos()

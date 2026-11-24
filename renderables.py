@@ -67,21 +67,14 @@ class Ball(Renderable):
         self.center = np.array([200, 50], dtype=float)
         self.velocity = np.array([0, 0], dtype=float)
 
-    def set_ball_velocity(self, player: Player):
-        if self.distance(self.center, player.center) <= self.radius + player.height and self.center[1] <= player.center[1]:
-            collision_vector = self.center - player.center
-            collision_vector /= np.linalg.norm(collision_vector)
-            self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector *1.05
-            self.center = collision_vector * ( self.radius + player.height ) + player.center
-        
-            #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
-
-    def update_ball_pos(self):
+    def set_ball_velocity(self, player1: Player, player2: Player):
+        #Collision with walls
         if self.center[0] <= self.radius and self.velocity[0] < 0:
-            self.velocity[0] *= -0.75
+            self.velocity = self.velocity *np.array([-0.75,1])
         if self.center[0] + self.radius >= render_constants.screen_length and self.velocity[0] > 0:
-            self.velocity[0] *= -0.75
+            self.velocity = self.velocity *np.array([-0.75,1])
 
+        #Collision with ground
         is_above_ground = self.center[1] + self.radius  < render_constants.floor_height
         self.gravity =  0.00006 if is_above_ground else 0
         if is_above_ground:
@@ -89,6 +82,27 @@ class Ball(Renderable):
         else:
             self.velocity *= np.array([0.9, -0.5])
 
+        #Collision with players
+        players = [player1, player2]
+        for player in players:
+            if self.distance(self.center, player.center) <= self.radius + player.height and self.center[1] <= player.center[1]:
+                collision_vector = self.center - player.center
+                collision_vector /= np.linalg.norm(collision_vector)
+                self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector
+                self.velocity *= 0.75
+                bonus_speed = 1
+                #self.velocity += player.velocity*1.01
+                #self.velocity += np.array([player.velocity[0]+bonus_speed if player.velocity[0] >= 0 else player.velocity[0]-bonus_speed, player.velocity[1]*1.01])*0.25
+                self.center = collision_vector * ( self.radius + player.height+1) + player.center
+            
+                #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
+
+
+        #Collision with goal posts
+
+    def update_ball_pos(self):
+        
+        
         self.center += self.velocity
         self.center[0] = np.clip(self.center[0], self.radius, render_constants.screen_length - self.radius)
         self.center[1] = min(self.center[1], render_constants.floor_height - self.radius)
