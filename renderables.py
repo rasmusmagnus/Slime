@@ -59,7 +59,7 @@ class Ball(Renderable):
     color = (255, 255, 255)
     center: np.ndarray
     velocity: np.ndarray
-    radius = render_constants.slime_height/2
+    radius = render_constants.slime_height/3
     gravity =  0.0006
 
 
@@ -89,7 +89,8 @@ class Ball(Renderable):
                 collision_vector = self.center - player.center
                 collision_vector /= np.linalg.norm(collision_vector)
                 self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector
-                self.velocity *= 0.75
+                self.velocity /= np.linalg.norm(self.velocity)
+                self.velocity = self.velocity*0.2
                 bonus_speed = 1
                 #self.velocity += player.velocity*1.01
                 #self.velocity += np.array([player.velocity[0]+bonus_speed if player.velocity[0] >= 0 else player.velocity[0]-bonus_speed, player.velocity[1]*1.01])*0.25
