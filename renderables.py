@@ -12,6 +12,7 @@ class Renderable(ABC):
     def render(screen):
         pass
 
+
 class Player(Renderable):
     height = 0
     color = (128, 128, 128)
@@ -42,7 +43,7 @@ class Player(Renderable):
         self.velocity[0] = 0
         
     def update_player_pos(self):
-        self.gravity_acc =  0.00006 if self.center[1]  < render_constants.floor_height else 0
+        self.gravity_acc = 0.35 if self.center[1] < render_constants.floor_height else 0
         self.velocity += np.array([0, self.gravity_acc])
         self.center += self.velocity
         self.center[1] = min(self.center[1], render_constants.floor_height)
@@ -60,12 +61,16 @@ class Ball(Renderable):
     center: np.ndarray
     velocity: np.ndarray
     radius = render_constants.slime_height/3
-    gravity =  0.0006
+    gravity = 0.35
 
 
     def __init__(self):
         self.center = np.array([300, 50], dtype=float)
         self.velocity = np.array([0, 0], dtype=float)
+
+    def reset(self):
+        self.center[:] = (render_constants.screen_length / 2, 50)
+        self.velocity[:] = 0
 
     def set_ball_velocity(self, player1: Player, player2: Player):
         #Collision with walls
@@ -74,24 +79,36 @@ class Ball(Renderable):
         if self.center[0] + self.radius >= render_constants.screen_length and self.velocity[0] > 0:
             self.velocity = self.velocity *np.array([-0.75,1])
 
-        #Collision with ground
-        is_above_ground = self.center[1] + self.radius  < render_constants.floor_height
-        self.gravity =  0.00006 if is_above_ground else 0
-        if is_above_ground:
-            self.velocity += np.array([0, self.gravity])
+        #Ground collision and gravity
+        on_ground = self.center[1] + self.radius >= render_constants.floor_height
+        if on_ground:
+            self.center[1] = render_constants.floor_height - self.radius
+            if self.velocity[1] > 0:
+                self.velocity[1] *= -0.55
+            elif self.velocity[1] < 0:
+                self.velocity[1] += self.gravity
+            if abs(self.velocity[1]) < 0.4:
+                self.velocity[1] = 0
+            self.velocity[0] *= 0.9
         else:
-            self.velocity *= np.array([0.9, -0.5])
+            self.velocity[1] += self.gravity
 
         #Collision with players
         players = [player1, player2]
         for player in players:
-            if self.distance(self.center, player.center) <= self.radius + player.height and self.center[1] <= player.center[1]:
+            distance = self.distance(self.center, player.center)
+            if distance <= self.radius + player.height and self.center[1] <= player.center[1]:
                 collision_vector = self.center - player.center
-                collision_vector /= np.linalg.norm(collision_vector)
+                if distance > 0:
+                    collision_vector /= distance
+                else:
+                    collision_vector = np.array([0, -1], dtype=float)
                 self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector
-                self.velocity /= np.linalg.norm(self.velocity)
-                self.velocity = self.velocity*0.2
-                bonus_speed = 1
+                speed = np.linalg.norm(self.velocity)
+                if speed > 0:
+                    self.velocity = self.velocity / speed * 5
+                else:
+                    self.velocity = collision_vector * 5
                 #self.velocity += player.velocity*1.01
                 #self.velocity += np.array([player.velocity[0]+bonus_speed if player.velocity[0] >= 0 else player.velocity[0]-bonus_speed, player.velocity[1]*1.01])*0.25
                 self.center = collision_vector * ( self.radius + player.height+1) + player.center
@@ -101,9 +118,24 @@ class Ball(Renderable):
 
         #Collision with goal posts
 
+
+    def bounce_off_goal_bars(self, goals):
+        if self.velocity[1] <= 0:
+            return
+
+        previous_bottom = self.center[1] + self.radius
+        next_bottom = previous_bottom + self.velocity[1]
+        for goal in goals:
+            overlaps_bar = (
+                self.center[0] + self.radius >= goal.left
+                and self.center[0] - self.radius <= goal.right
+            )
+            if previous_bottom <= goal.top <= next_bottom and overlaps_bar:
+                self.center[1] = goal.top - self.radius
+                self.velocity[1] = -abs(self.velocity[1]) * 0.6
+                return
+
     def update_ball_pos(self):
-        
-        
         self.center += self.velocity
         self.center[0] = np.clip(self.center[0], self.radius, render_constants.screen_length - self.radius)
         self.center[1] = min(self.center[1], render_constants.floor_height - self.radius)
@@ -158,18 +190,22 @@ class Floor(Renderable):
 
 class Goal(Renderable):
     is_left_goal = True
+
     def __init__(self, is_left_goal : bool):
         self.is_left_goal = is_left_goal
+        self.left = 0 if self.is_left_goal else render_constants.screen_length - render_constants.goal_width
+        self.right = self.left + render_constants.goal_width
+        self.top = render_constants.floor_height - render_constants.goal_height
+        self.bar = ((self.left, self.top), (self.right, self.top))
+
+    def contains_ball(self, ball: Ball):
+        return (
+            self.left + ball.radius <= ball.center[0] <= self.right - ball.radius
+            and self.top + ball.radius <= ball.center[1] <= render_constants.floor_height - ball.radius
+        )
 
     def render(self, screen):
         lines_seperation_distance = render_constants.goal_width / 7 
-
-        x_shift = 0
-
-        if self.is_left_goal:
-            x_shift = 0
-        else:
-            x_shift = render_constants.screen_length - render_constants.goal_width
 
         for i in range(0, 8):
             
@@ -179,11 +215,13 @@ class Goal(Renderable):
                 line_width = 4
             elif i == 0 and not self.is_left_goal:
                 line_width = 4
-            point_lower = (x_shift + lines_seperation_distance * i, render_constants.floor_height)
-            point_upper = (x_shift + lines_seperation_distance * i, render_constants.floor_height - render_constants.goal_height)
+            point_lower = (self.left + lines_seperation_distance * i, render_constants.floor_height)
+            point_upper = (self.left + lines_seperation_distance * i, render_constants.floor_height - render_constants.goal_height)
             pygame.draw.line(screen, (255, 255, 255), point_lower, point_upper, line_width)
 
         for i in range (0, 15):
-            point_left = (x_shift, render_constants.floor_height - lines_seperation_distance * i)
-            point_right = (x_shift + render_constants.goal_width , render_constants.floor_height - lines_seperation_distance * i)
+            point_left = (self.left, render_constants.floor_height - lines_seperation_distance * i)
+            point_right = (self.right, render_constants.floor_height - lines_seperation_distance * i)
             pygame.draw.line(screen, (255, 255, 255), point_left, point_right)
+
+        pygame.draw.line(screen, (255, 255, 255), *self.bar, 4)

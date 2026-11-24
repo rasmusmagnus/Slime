@@ -4,13 +4,13 @@ import numpy as np
 class MoveMap:
     map = {}
     def __init__(self):
-        self.map = {K_a : PlayerMove((-0.125,0), True),
-               K_d : PlayerMove((0.125,0), True),
-               K_w: PlayerMove((0,-0.125), True),
+        self.map = {K_a : PlayerMove((-4,0), True),
+               K_d : PlayerMove((4,0), True),
+               K_w: PlayerMove((0,-9), True),
                K_s : PlayerMove((0,0.125), True),
-               K_LEFT : PlayerMove((-0.125,0), False),
-               K_RIGHT : PlayerMove((0.125,0), False),
-               K_UP: PlayerMove((0,-0.125), False),
+               K_LEFT : PlayerMove((-4,0), False),
+               K_RIGHT : PlayerMove((4,0), False),
+               K_UP: PlayerMove((0,-9), False),
                K_DOWN : PlayerMove((0,0.125), False)
                }
 
