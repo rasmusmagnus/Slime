@@ -10,7 +10,7 @@ class MoveMap:
                K_s : PlayerMove((0,0.125), True),
                K_LEFT : PlayerMove((-0.125,0), False),
                K_RIGHT : PlayerMove((0.125,0), False),
-               K_UP: PlayerMove((0,-0.525), False),
+               K_UP: PlayerMove((0,-0.125), False),
                K_DOWN : PlayerMove((0,0.125), False)
                }
 
