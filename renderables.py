@@ -60,10 +60,13 @@ class Ball(Renderable):
     color = (255, 255, 255)
     center: np.ndarray
     velocity: np.ndarray
-    radius = render_constants.slime_height/3
-    gravity = 0.7
-    player_restitution = 0.9
-    player_tangent_transfer = 0.2
+    radius = render_constants.slime_height/2.5
+    gravity = 0.4
+    player_restitution = 0.6
+    player_tangent_transfer = 0.1
+    max_velocity = 15
+    min_bounce_velocity = 0
+    max_vertical_velocity = 9
 
 
     def __init__(self):
@@ -86,7 +89,8 @@ class Ball(Renderable):
         if on_ground:
             self.center[1] = render_constants.floor_height - self.radius
             if self.velocity[1] > 0:
-                self.velocity[1] *= -0.55
+                if(self.velocity[1]> self.min_bounce_velocity):
+                    self.velocity[1] *= -0.55
             elif self.velocity[1] < 0:
                 self.velocity[1] += self.gravity
             if abs(self.velocity[1]) < 0.4:
@@ -94,11 +98,17 @@ class Ball(Renderable):
             self.velocity[0] *= 0.9
         else:
             self.velocity[1] += self.gravity
+            if(self.velocity[1]> self.max_vertical_velocity):
+                self.velocity[1] = self.max_vertical_velocity
+
 
         #Collision with players
         players = [player1, player2]
         for player in players:
             self.bounce_off_player(player)
+
+        if(np.linalg.norm(self.velocity)>self.max_velocity):
+            self.velocity = self.velocity /np.linalg.norm(self.velocity) * self.max_velocity
 
 
         #Collision with goal posts
@@ -123,6 +133,8 @@ class Ball(Renderable):
         if normal_speed < 0:
             self.velocity -= (1 + self.player_restitution) * normal_speed * normal
             self.velocity[0] += player.velocity[0] * self.player_tangent_transfer
+        else:
+            self.velocity[1]=0
 
     def bounce_off_goal_bars(self, goals):
         if self.velocity[1] <= 0:
