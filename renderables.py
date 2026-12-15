@@ -61,12 +61,12 @@ class Ball(Renderable):
     center: np.ndarray
     velocity: np.ndarray
     radius = render_constants.slime_height/2.5
-    gravity = 0.4
-    player_restitution = 0.6
+    gravity = 0.5
+    player_restitution = 0.8
     player_tangent_transfer = 0.1
     max_velocity = 15
-    min_bounce_velocity = 0
-    max_vertical_velocity = 9
+    min_bounce_velocity = 3
+    max_vertical_velocity = 20
 
 
     def __init__(self):
@@ -90,7 +90,7 @@ class Ball(Renderable):
             self.center[1] = render_constants.floor_height - self.radius
             if self.velocity[1] > 0:
                 if(self.velocity[1]> self.min_bounce_velocity):
-                    self.velocity[1] *= -0.55
+                    self.velocity[1] *= -0.65
             elif self.velocity[1] < 0:
                 self.velocity[1] += self.gravity
             if abs(self.velocity[1]) < 0.4:
@@ -149,7 +149,7 @@ class Ball(Renderable):
             )
             if previous_bottom <= goal.top <= next_bottom and overlaps_bar:
                 self.center[1] = goal.top - self.radius
-                self.velocity[1] = -abs(self.velocity[1]) * 0.6
+                self.velocity[1] = -abs(self.velocity[1]) * 0.7
                 return
 
     def update_ball_pos(self):
