@@ -61,7 +61,9 @@ class Ball(Renderable):
     center: np.ndarray
     velocity: np.ndarray
     radius = render_constants.slime_height/3
-    gravity = 0.35
+    gravity = 0.7
+    player_restitution = 0.9
+    player_tangent_transfer = 0.2
 
 
     def __init__(self):
@@ -96,28 +98,31 @@ class Ball(Renderable):
         #Collision with players
         players = [player1, player2]
         for player in players:
-            distance = self.distance(self.center, player.center)
-            if distance <= self.radius + player.height and self.center[1] <= player.center[1]:
-                collision_vector = self.center - player.center
-                if distance > 0:
-                    collision_vector /= distance
-                else:
-                    collision_vector = np.array([0, -1], dtype=float)
-                self.velocity -= 2 * np.dot(self.velocity, collision_vector) * collision_vector
-                speed = np.linalg.norm(self.velocity)
-                if speed > 0:
-                    self.velocity = self.velocity / speed * 5
-                else:
-                    self.velocity = collision_vector * 5
-                #self.velocity += player.velocity*1.01
-                #self.velocity += np.array([player.velocity[0]+bonus_speed if player.velocity[0] >= 0 else player.velocity[0]-bonus_speed, player.velocity[1]*1.01])*0.25
-                self.center = collision_vector * ( self.radius + player.height+1) + player.center
-            
-                #self.velocity = (player.velocity[0] + 0.01 if player.velocity[0] >= 0 else player.velocity[0]-0.01, player.velocity[1]*1.01)
+            self.bounce_off_player(player)
 
 
         #Collision with goal posts
 
+    def bounce_off_player(self, player: Player):
+        offset = self.center - player.center
+        distance = np.linalg.norm(offset)
+        minimum_distance = self.radius + player.height
+        if distance > minimum_distance or self.center[1] > player.center[1]:
+            return
+
+        if distance > 0:
+            normal = offset / distance
+        else:
+            normal = np.array([0, -1], dtype=float)
+
+        # Separate overlapping circles so a single contact cannot bounce repeatedly.
+        self.center = player.center + normal * (minimum_distance + 1e-6)
+
+        relative_velocity = self.velocity - player.velocity
+        normal_speed = np.dot(relative_velocity, normal)
+        if normal_speed < 0:
+            self.velocity -= (1 + self.player_restitution) * normal_speed * normal
+            self.velocity[0] += player.velocity[0] * self.player_tangent_transfer
 
     def bounce_off_goal_bars(self, goals):
         if self.velocity[1] <= 0:
